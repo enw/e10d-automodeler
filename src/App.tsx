@@ -61,6 +61,7 @@ function App() {
   const [error, setError] = useState<string | null>(null)
   const [sessions, setSessions] = useState<Session[]>([])
   const [activeSessionId, setActiveSessionId] = useState<string | undefined>(undefined)
+  const [sidebarOpen, setSidebarOpen] = useState(false)
 
   // Ref to avoid stale closure in handleReSolve
   const activeSessionIdRef = useRef(activeSessionId)
@@ -129,6 +130,7 @@ function App() {
       setParetoPoints(session.paretoPoints)
       setSelectedPoint(session.paretoPoints[0])
       setActiveSessionId(session.id)
+      setSidebarOpen(false)
     }
   }
 
@@ -162,7 +164,16 @@ function App() {
     <ErrorBoundary>
       <div className="min-h-screen bg-gray-50">
         <header className="bg-white border-b px-6 py-4">
-          <h1 className="text-2xl font-bold text-gray-900">e10d-automodeler</h1>
+          <div className="flex items-center justify-between">
+            <h1 className="text-2xl font-bold text-gray-900">e10d-automodeler</h1>
+            <button
+              onClick={() => setSidebarOpen(!sidebarOpen)}
+              className="lg:hidden p-2 rounded-lg hover:bg-gray-100 text-gray-700"
+              aria-label={sidebarOpen ? 'Close sidebar' : 'Open sidebar'}
+            >
+              {sidebarOpen ? '✕' : '☰'}
+            </button>
+          </div>
         </header>
         <main className="p-6">
           {error && (
@@ -173,7 +184,18 @@ function App() {
           )}
 
           <div className="max-w-6xl mx-auto grid gap-6 lg:grid-cols-12">
-            <aside className="lg:col-span-4 space-y-6">
+            {/* Mobile sidebar overlay */}
+            {sidebarOpen && (
+              <div
+                className="fixed inset-0 bg-black/50 z-40 lg:hidden"
+                onClick={() => setSidebarOpen(false)}
+                aria-hidden="true"
+              />
+            )}
+
+            <aside className={`lg:col-span-4 space-y-6 transition-transform duration-300 ease-in-out z-50 ${
+              sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
+            } fixed inset-y-0 left-0 w-96 lg:static lg:w-auto bg-white border-r lg:border-0 shadow-xl lg:shadow-none`}>
               <PromptInput onSubmit={handlePromptSubmit} isLoading={isExtracting} currentModel={model} />
               <ModelSummary model={model} />
               <SessionList
@@ -196,6 +218,7 @@ function App() {
                 objectives={model?.objectives ?? []}
                 selectedPoint={selectedPoint}
                 onPointClick={setSelectedPoint}
+                isLoading={isSolving}
               />
             </div>
           </div>

@@ -1,15 +1,26 @@
 'use client'
 import { ScatterChart, Scatter, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts'
 import { ParetoPoint } from '@/types/model'
+import Skeleton from './Skeleton'
 
 interface ParetoPlotProps {
   points: ParetoPoint[]
   objectives: { name: string; sense: 'maximize' | 'minimize' }[]
   selectedPoint?: ParetoPoint
   onPointClick?: (point: ParetoPoint) => void
+  isLoading?: boolean
 }
 
-export default function ParetoPlot({ points, objectives, selectedPoint, onPointClick }: ParetoPlotProps) {
+export default function ParetoPlot({ points, objectives, selectedPoint, onPointClick, isLoading }: ParetoPlotProps) {
+  if (isLoading) {
+    return (
+      <div className="bg-white border border-gray-200 rounded-lg p-4">
+        <Skeleton className="h-6 w-1/4 mb-4" />
+        <Skeleton className="h-[400px] w-full" />
+      </div>
+    )
+  }
+
   if (points.length === 0) {
     return (
       <div className="bg-white border border-gray-200 rounded-lg p-8 text-center text-gray-500">

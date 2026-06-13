@@ -46,7 +46,16 @@ export default function SlidersPanel({ model, sliderState, onChange, isSolving }
   }
 
   return (
-    <div className="bg-white border border-gray-200 rounded-lg p-4 space-y-6">
+    <div className="relative bg-white border border-gray-200 rounded-lg p-4 space-y-6">
+      {isSolving && (
+        <div className="absolute inset-0 bg-white/70 z-10 flex items-center justify-center">
+          <div className="flex flex-col items-center gap-2">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600" />
+            <span className="text-sm text-gray-600">Re-solving...</span>
+          </div>
+        </div>
+      )}
+
       <h3 className="text-lg font-semibold text-gray-900">Controls</h3>
 
       <section>
@@ -68,7 +77,7 @@ export default function SlidersPanel({ model, sliderState, onChange, isSolving }
                   value={weight * 100}
                   onChange={e => handleWeightChange(obj.name, parseInt(e.target.value) / 100)}
                   disabled={isSolving}
-                  className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-blue-600"
+                  className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-blue-600 disabled:opacity-50"
                 />
               </div>
             )
@@ -105,7 +114,7 @@ export default function SlidersPanel({ model, sliderState, onChange, isSolving }
                       value={threshold}
                       onChange={e => handleThresholdChange(constraint.name, parseFloat(e.target.value))}
                       disabled={isSolving}
-                      className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-green-600"
+                      className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-green-600 disabled:opacity-50"
                     />
                   </div>
                 )
