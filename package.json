@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "lint": "eslint . --ext ts,tsx",
     "format": "prettier --write .",
+    "typecheck": "tsc --noEmit",
     "postinstall": "npm run build"
   },
   "dependencies": {
