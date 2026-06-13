@@ -16,12 +16,14 @@ export default function SessionList({ sessions, activeId, onSelect, onDelete }: 
       <div className="px-4 py-3 border-b bg-gray-50 font-medium text-gray-900">Recent Sessions</div>
       <ul className="divide-y divide-gray-100 max-h-64 overflow-y-auto">
         {sessions.map(session => (
-          <li
+          <button
             key={session.id}
             onClick={() => onSelect(session.id)}
-            className={`p-3 cursor-pointer transition-colors ${
+            onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(session.id) } }}
+            className={`w-full text-left p-3 transition-colors ${
               activeId === session.id ? 'bg-blue-50 border-l-4 border-blue-500' : 'hover:bg-gray-50'
             }`}
+            aria-pressed={activeId === session.id}
           >
             <div className="flex justify-between items-start">
               <div className="flex-1 min-w-0">
@@ -32,12 +34,13 @@ export default function SessionList({ sessions, activeId, onSelect, onDelete }: 
               </div>
               <button
                 onClick={e => { e.stopPropagation(); onDelete(session.id) }}
+                aria-label={`Delete session: ${session.prompt.slice(0, 50)}...`}
                 className="ml-2 text-gray-400 hover:text-red-500 text-sm"
               >
                 ✕
               </button>
             </div>
-          </li>
+          </button>
         ))}
       </ul>
     </div>

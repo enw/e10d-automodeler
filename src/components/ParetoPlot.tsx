@@ -60,7 +60,10 @@ export default function ParetoPlot({ points, objectives, selectedPoint, onPointC
                 typeof value === 'number' ? value.toLocaleString() : value,
                 name,
               ]}
-              labelFormatter={(_: any, payload: any) => `Point ${payload.payload?.weightVector?.map((w: number) => (w * 100).toFixed(0)).join(', ')}%`}
+              labelFormatter={(_, payload: any) => {
+                const wv = payload?.payload?.weightVector
+                return `Point ${Array.isArray(wv) ? wv.map(w => (w * 100).toFixed(0)).join(', ') : ''}%`
+              }}
             />
             <Legend />
             <Scatter
@@ -71,13 +74,9 @@ export default function ParetoPlot({ points, objectives, selectedPoint, onPointC
               strokeWidth={1}
               shape="circle"
               z={3}
-              onClick={(_, index) => {
-                const filteredData = data.filter(d => d.feasible)
-                const pointData = filteredData[index]
-                if (pointData) {
-                  const point = points.find(p => p.objectives[objX] === pointData.x && p.objectives[objY] === pointData.y)
-                  if (point) onPointClick?.(point)
-                }
+              onClick={(datum: any) => {
+                const point = points.find(p => p.objectives[objX] === datum.x && p.objectives[objY] === datum.y)
+                if (point) onPointClick?.(point)
               }}
             />
             <Scatter

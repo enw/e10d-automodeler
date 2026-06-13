@@ -1,5 +1,5 @@
 'use client'
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef, Component, ReactNode } from 'react'
 import { OptimizationModel, SliderState, Session, ParetoPoint } from '@/types/model'
 import { extractModel, OpenRouterConfig } from '@/lib/llm'
 import { generateParetoFront } from '@/lib/solver'
@@ -10,6 +10,45 @@ import SlidersPanel from '@/components/SlidersPanel'
 import ParetoPlot from '@/components/ParetoPlot'
 import SessionList from '@/components/SessionList'
 import ApiKeyInput from '@/components/ApiKeyInput'
+
+// Simple Error Boundary
+interface ErrorBoundaryState {
+  hasError: boolean
+  error?: Error
+}
+
+class ErrorBoundary extends Component<{ children: ReactNode; fallback?: ReactNode }, ErrorBoundaryState> {
+  state: ErrorBoundaryState = { hasError: false }
+
+  static getDerivedStateFromError(error: Error): ErrorBoundaryState {
+    return { hasError: true, error }
+  }
+
+  componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
+    console.error('Error caught by boundary:', error, errorInfo)
+  }
+
+  render() {
+    if (this.state.hasError) {
+      if (this.props.fallback) {
+        return this.props.fallback
+      }
+      return (
+        <div className="p-6 bg-red-50 border border-red-200 rounded-lg text-red-700">
+          <h3 className="font-medium mb-2">Something went wrong</h3>
+          <pre className="text-sm overflow-auto">{this.state.error?.message}</pre>
+          <button
+            onClick={() => this.setState({ hasError: false, error: undefined })}
+            className="mt-4 px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700"
+          >
+            Try again
+          </button>
+        </div>
+      )
+    }
+    return this.props.children
+  }
+}
 
 function App() {
   const [apiKey, setApiKey] = useState<string>(() => localStorage.getItem('openrouter_key') ?? '')
@@ -22,6 +61,10 @@ function App() {
   const [error, setError] = useState<string | null>(null)
   const [sessions, setSessions] = useState<Session[]>([])
   const [activeSessionId, setActiveSessionId] = useState<string | undefined>(undefined)
+
+  // Ref to avoid stale closure in handleReSolve
+  const activeSessionIdRef = useRef(activeSessionId)
+  activeSessionIdRef.current = activeSessionId
 
   useEffect(() => {
     setSessions(getSessions())
@@ -42,8 +85,8 @@ function App() {
       setModel(newModel)
       const defaultSliders = getDefaultSliderState(newModel)
       setSliderState(defaultSliders)
-      await handleReSolve(newModel, defaultSliders)
-      const session = createSession(prompt, newModel, defaultSliders, paretoPoints)
+      const points = await handleReSolve(newModel, defaultSliders)
+      const session = createSession(prompt, newModel, defaultSliders, points)
       setSessions(prev => [session, ...prev])
       setActiveSessionId(session.id)
     } catch (e) {
@@ -59,16 +102,19 @@ function App() {
       const points = await generateParetoFront(m, 15)
       setParetoPoints(points)
       setSelectedPoint(points[0])
-      if (activeSessionId) {
-        updateSession(activeSessionId, { sliderState: state, paretoPoints: points, updatedAt: new Date().toISOString() })
+      const currentSessionId = activeSessionIdRef.current
+      if (currentSessionId) {
+        updateSession(currentSessionId, { sliderState: state, paretoPoints: points, updatedAt: new Date().toISOString() })
         setSessions(getSessions())
       }
+      return points
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Solver failed')
+      return []
     } finally {
       setIsSolving(false)
     }
-  }, [activeSessionId])
+  }, [])
 
   const handleSliderChange = (newState: SliderState) => {
     setSliderState(newState)
@@ -113,47 +159,49 @@ function App() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <header className="bg-white border-b px-6 py-4">
-        <h1 className="text-2xl font-bold text-gray-900">e10d-automodeler</h1>
-      </header>
-      <main className="p-6">
-        {error && (
-          <div className="max-w-6xl mx-auto mb-6 p-4 bg-red-50 border border-red-200 rounded-lg text-red-700 flex justify-between items-center">
-            <span>{error}</span>
-            <button onClick={() => setError(null)} className="text-red-500 hover:text-red-700">✕</button>
-          </div>
-        )}
+    <ErrorBoundary>
+      <div className="min-h-screen bg-gray-50">
+        <header className="bg-white border-b px-6 py-4">
+          <h1 className="text-2xl font-bold text-gray-900">e10d-automodeler</h1>
+        </header>
+        <main className="p-6">
+          {error && (
+            <div className="max-w-6xl mx-auto mb-6 p-4 bg-red-50 border border-red-200 rounded-lg text-red-700 flex justify-between items-center">
+              <span>{error}</span>
+              <button onClick={() => setError(null)} className="text-red-500 hover:text-red-700">✕</button>
+            </div>
+          )}
 
-        <div className="max-w-6xl mx-auto grid gap-6 lg:grid-cols-12">
-          <aside className="lg:col-span-4 space-y-6">
-            <PromptInput onSubmit={handlePromptSubmit} isLoading={isExtracting} currentModel={model} />
-            <ModelSummary model={model} />
-            <SessionList
-              sessions={sessions}
-              activeId={activeSessionId}
-              onSelect={handleSessionSelect}
-              onDelete={handleSessionDelete}
-            />
-          </aside>
+          <div className="max-w-6xl mx-auto grid gap-6 lg:grid-cols-12">
+            <aside className="lg:col-span-4 space-y-6">
+              <PromptInput onSubmit={handlePromptSubmit} isLoading={isExtracting} currentModel={model} />
+              <ModelSummary model={model} />
+              <SessionList
+                sessions={sessions}
+                activeId={activeSessionId}
+                onSelect={handleSessionSelect}
+                onDelete={handleSessionDelete}
+              />
+            </aside>
 
-          <div className="lg:col-span-8 space-y-6">
-            <SlidersPanel
-              model={model}
-              sliderState={sliderState}
-              onChange={handleSliderChange}
-              isSolving={isSolving}
-            />
-            <ParetoPlot
-              points={paretoPoints}
-              objectives={model?.objectives ?? []}
-              selectedPoint={selectedPoint}
-              onPointClick={setSelectedPoint}
-            />
+            <div className="lg:col-span-8 space-y-6">
+              <SlidersPanel
+                model={model}
+                sliderState={sliderState}
+                onChange={handleSliderChange}
+                isSolving={isSolving}
+              />
+              <ParetoPlot
+                points={paretoPoints}
+                objectives={model?.objectives ?? []}
+                selectedPoint={selectedPoint}
+                onPointClick={setSelectedPoint}
+              />
+            </div>
           </div>
-        </div>
-      </main>
-    </div>
+        </main>
+      </div>
+    </ErrorBoundary>
   )
 }
 

@@ -21,9 +21,16 @@ export default function SlidersPanel({ model, sliderState, onChange, isSolving }
   const handleWeightChange = (name: string, value: number) => {
     const newWeights = { ...localState.objectiveWeights, [name]: value }
     const sum = Object.values(newWeights).reduce((a, b) => a + b, 0)
-    const normalized = Object.fromEntries(
-      Object.entries(newWeights).map(([k, v]) => [k, v / sum])
-    )
+    let normalized: Record<string, number>
+    if (sum === 0) {
+      // Distribute evenly
+      const even = 1 / Object.keys(newWeights).length
+      normalized = Object.fromEntries(Object.keys(newWeights).map(k => [k, even]))
+    } else {
+      normalized = Object.fromEntries(
+        Object.entries(newWeights).map(([k, v]) => [k, v / sum])
+      )
+    }
     const newState = { ...localState, objectiveWeights: normalized }
     setLocalState(newState)
     onChange(newState)
@@ -77,6 +84,13 @@ export default function SlidersPanel({ model, sliderState, onChange, isSolving }
               .filter(c => c.threshold !== undefined)
               .map(constraint => {
                 const threshold = localState.constraintThresholds[constraint.name] ?? constraint.threshold!
+                // Handle threshold = 0 edge case
+                let min = constraint.type === 'leq' ? 0 : threshold * 0.5
+                let max = constraint.type === 'geq' ? threshold * 2 : threshold * 1.5
+                if (threshold === 0) {
+                  min = -100
+                  max = 100
+                }
                 return (
                   <div key={constraint.name}>
                     <div className="flex justify-between text-sm mb-1">
@@ -85,9 +99,9 @@ export default function SlidersPanel({ model, sliderState, onChange, isSolving }
                     </div>
                     <input
                       type="range"
-                      min={constraint.type === 'leq' ? 0 : constraint.threshold! * 0.5}
-                      max={constraint.type === 'geq' ? constraint.threshold! * 2 : constraint.threshold! * 1.5}
-                      step={Math.max(1, constraint.threshold! * 0.01)}
+                      min={min}
+                      max={max}
+                      step={Math.max(1, Math.abs(threshold) * 0.01 || 1)}
                       value={threshold}
                       onChange={e => handleThresholdChange(constraint.name, parseFloat(e.target.value))}
                       disabled={isSolving}
