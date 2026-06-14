@@ -28,7 +28,6 @@ export default function SlidersPanel({
     const sum = Object.values(newWeights).reduce((a, b) => a + b, 0);
     let normalized: Record<string, number>;
     if (sum === 0) {
-      // Distribute evenly
       const even = 1 / Object.keys(newWeights).length;
       normalized = Object.fromEntries(Object.keys(newWeights).map((k) => [k, even]));
     } else {
@@ -36,7 +35,7 @@ export default function SlidersPanel({
     }
     const newState = { ...localState, objectiveWeights: normalized };
     setLocalState(newState);
-    onChange(newState);
+    // onChange called only on "Apply & Re-solve" click
   };
 
   const handleThresholdChange = (name: string, value: number) => {
@@ -45,7 +44,7 @@ export default function SlidersPanel({
       constraintThresholds: { ...localState.constraintThresholds, [name]: value },
     };
     setLocalState(newState);
-    onChange(newState);
+    // onChange called only on "Apply & Re-solve" click
   };
 
   return (
