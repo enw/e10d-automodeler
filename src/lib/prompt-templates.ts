@@ -47,10 +47,10 @@ Rules:
 4. Metadata: Extract entities list, resource name, and total amount from prompt.
 5. Weights: Assign reasonable default weights (e.g., 0.6 primary, 0.3 secondary, 0.1 tertiary).
 6. All expressions must be valid Python/NumPy syntax.
-`
+`;
 
 export function buildUserPrompt(prompt: string): string {
   return `Problem: "${prompt}"
 
-Return the optimization model as JSON.`
+Return the optimization model as JSON.`;
 }

@@ -1,37 +1,46 @@
-'use client'
-import { useState, useEffect, useCallback, useRef, Component, ReactNode } from 'react'
-import { OptimizationModel, SliderState, Session, ParetoPoint } from '@/types/model'
-import { extractModel, OpenRouterConfig } from '@/lib/llm'
-import { generateParetoFront } from '@/lib/solver'
-import { getSessions, createSession, updateSession, deleteSession, getDefaultSliderState } from '@/lib/storage'
-import PromptInput from '@/components/PromptInput'
-import ModelSummary from '@/components/ModelSummary'
-import SlidersPanel from '@/components/SlidersPanel'
-import ParetoPlot from '@/components/ParetoPlot'
-import SessionList from '@/components/SessionList'
-import ApiKeyInput from '@/components/ApiKeyInput'
+'use client';
+import { useState, useEffect, useCallback, useRef, Component, ReactNode } from 'react';
+import { OptimizationModel, SliderState, Session, ParetoPoint } from '@/types/model';
+import { extractModel, OpenRouterConfig } from '@/lib/llm';
+import { generateParetoFront } from '@/lib/solver';
+import {
+  getSessions,
+  createSession,
+  updateSession,
+  deleteSession,
+  getDefaultSliderState,
+} from '@/lib/storage';
+import PromptInput from '@/components/PromptInput';
+import ModelSummary from '@/components/ModelSummary';
+import SlidersPanel from '@/components/SlidersPanel';
+import ParetoPlot from '@/components/ParetoPlot';
+import SessionList from '@/components/SessionList';
+import ApiKeyInput from '@/components/ApiKeyInput';
 
 // Simple Error Boundary
 interface ErrorBoundaryState {
-  hasError: boolean
-  error?: Error
+  hasError: boolean;
+  error?: Error;
 }
 
-class ErrorBoundary extends Component<{ children: ReactNode; fallback?: ReactNode }, ErrorBoundaryState> {
-  state: ErrorBoundaryState = { hasError: false }
+class ErrorBoundary extends Component<
+  { children: ReactNode; fallback?: ReactNode },
+  ErrorBoundaryState
+> {
+  state: ErrorBoundaryState = { hasError: false };
 
   static getDerivedStateFromError(error: Error): ErrorBoundaryState {
-    return { hasError: true, error }
+    return { hasError: true, error };
   }
 
   componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
-    console.error('Error caught by boundary:', error, errorInfo)
+    console.error('Error caught by boundary:', error, errorInfo);
   }
 
   render() {
     if (this.state.hasError) {
       if (this.props.fallback) {
-        return this.props.fallback
+        return this.props.fallback;
       }
       return (
         <div className="p-6 bg-red-50 border border-red-200 rounded-lg text-red-700">
@@ -44,106 +53,116 @@ class ErrorBoundary extends Component<{ children: ReactNode; fallback?: ReactNod
             Try again
           </button>
         </div>
-      )
+      );
     }
-    return this.props.children
+    return this.props.children;
   }
 }
 
 function App() {
-  const [apiKey, setApiKey] = useState<string>(() => localStorage.getItem('openrouter_key') ?? '')
-  const [model, setModel] = useState<OptimizationModel | null>(null)
-  const [sliderState, setSliderState] = useState<SliderState>({ objectiveWeights: {}, constraintThresholds: {} })
-  const [paretoPoints, setParetoPoints] = useState<ParetoPoint[]>([])
-  const [selectedPoint, setSelectedPoint] = useState<ParetoPoint | undefined>(undefined)
-  const [isExtracting, setIsExtracting] = useState(false)
-  const [isSolving, setIsSolving] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const [sessions, setSessions] = useState<Session[]>([])
-  const [activeSessionId, setActiveSessionId] = useState<string | undefined>(undefined)
-  const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [apiKey, setApiKey] = useState<string>(() => localStorage.getItem('openrouter_key') ?? '');
+  const [model, setModel] = useState<OptimizationModel | null>(null);
+  const [sliderState, setSliderState] = useState<SliderState>({
+    objectiveWeights: {},
+    constraintThresholds: {},
+  });
+  const [paretoPoints, setParetoPoints] = useState<ParetoPoint[]>([]);
+  const [selectedPoint, setSelectedPoint] = useState<ParetoPoint | undefined>(undefined);
+  const [isExtracting, setIsExtracting] = useState(false);
+  const [isSolving, setIsSolving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [sessions, setSessions] = useState<Session[]>([]);
+  const [activeSessionId, setActiveSessionId] = useState<string | undefined>(undefined);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
 
   // Ref to avoid stale closure in handleReSolve
-  const activeSessionIdRef = useRef(activeSessionId)
-  activeSessionIdRef.current = activeSessionId
+  const activeSessionIdRef = useRef(activeSessionId);
+  activeSessionIdRef.current = activeSessionId;
 
   useEffect(() => {
-    setSessions(getSessions())
-  }, [])
+    setSessions(getSessions());
+  }, []);
 
   const handleApiKeySet = (key: string) => {
-    localStorage.setItem('openrouter_key', key)
-    setApiKey(key)
-  }
+    localStorage.setItem('openrouter_key', key);
+    setApiKey(key);
+  };
 
   const handlePromptSubmit = async (prompt: string) => {
-    if (!apiKey) { setError('Please enter OpenRouter API key'); return }
-    setIsExtracting(true)
-    setError(null)
-    try {
-      const config: OpenRouterConfig = { apiKey }
-      const newModel = await extractModel(prompt, config)
-      setModel(newModel)
-      const defaultSliders = getDefaultSliderState(newModel)
-      setSliderState(defaultSliders)
-      const points = await handleReSolve(newModel, defaultSliders)
-      const session = createSession(prompt, newModel, defaultSliders, points)
-      setSessions(prev => [session, ...prev])
-      setActiveSessionId(session.id)
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to extract model')
-    } finally {
-      setIsExtracting(false)
+    if (!apiKey) {
+      setError('Please enter OpenRouter API key');
+      return;
     }
-  }
+    setIsExtracting(true);
+    setError(null);
+    try {
+      const config: OpenRouterConfig = { apiKey };
+      const newModel = await extractModel(prompt, config);
+      setModel(newModel);
+      const defaultSliders = getDefaultSliderState(newModel);
+      setSliderState(defaultSliders);
+      const points = await handleReSolve(newModel, defaultSliders);
+      const session = createSession(prompt, newModel, defaultSliders, points);
+      setSessions((prev) => [session, ...prev]);
+      setActiveSessionId(session.id);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to extract model');
+    } finally {
+      setIsExtracting(false);
+    }
+  };
 
   const handleReSolve = useCallback(async (m: OptimizationModel, state: SliderState) => {
-    setIsSolving(true)
+    setIsSolving(true);
     try {
-      const points = await generateParetoFront(m, 15)
-      setParetoPoints(points)
-      setSelectedPoint(points[0])
-      const currentSessionId = activeSessionIdRef.current
+      const points = await generateParetoFront(m, 15);
+      setParetoPoints(points);
+      setSelectedPoint(points[0]);
+      const currentSessionId = activeSessionIdRef.current;
       if (currentSessionId) {
-        updateSession(currentSessionId, { sliderState: state, paretoPoints: points, updatedAt: new Date().toISOString() })
-        setSessions(getSessions())
+        updateSession(currentSessionId, {
+          sliderState: state,
+          paretoPoints: points,
+          updatedAt: new Date().toISOString(),
+        });
+        setSessions(getSessions());
       }
-      return points
+      return points;
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Solver failed')
-      return []
+      setError(e instanceof Error ? e.message : 'Solver failed');
+      return [];
     } finally {
-      setIsSolving(false)
+      setIsSolving(false);
     }
-  }, [])
+  }, []);
 
   const handleSliderChange = (newState: SliderState) => {
-    setSliderState(newState)
-    if (model) handleReSolve(model, newState)
-  }
+    setSliderState(newState);
+    if (model) handleReSolve(model, newState);
+  };
 
   const handleSessionSelect = (id: string) => {
-    const session = sessions.find(s => s.id === id)
+    const session = sessions.find((s) => s.id === id);
     if (session) {
-      setModel(session.model)
-      setSliderState(session.sliderState)
-      setParetoPoints(session.paretoPoints)
-      setSelectedPoint(session.paretoPoints[0])
-      setActiveSessionId(session.id)
-      setSidebarOpen(false)
+      setModel(session.model);
+      setSliderState(session.sliderState);
+      setParetoPoints(session.paretoPoints);
+      setSelectedPoint(session.paretoPoints[0]);
+      setActiveSessionId(session.id);
+      setSidebarOpen(false);
     }
-  }
+  };
 
   const handleSessionDelete = (id: string) => {
-    deleteSession(id)
-    setSessions(getSessions())
+    deleteSession(id);
+    setSessions(getSessions());
     if (activeSessionId === id) {
-      setActiveSessionId(undefined)
-      setModel(null)
-      setParetoPoints([])
-      setSelectedPoint(undefined)
+      setActiveSessionId(undefined);
+      setModel(null);
+      setParetoPoints([]);
+      setSelectedPoint(undefined);
     }
-  }
+  };
 
   if (!apiKey) {
     return (
@@ -157,7 +176,7 @@ function App() {
           </div>
         </main>
       </div>
-    )
+    );
   }
 
   return (
@@ -179,7 +198,9 @@ function App() {
           {error && (
             <div className="max-w-6xl mx-auto mb-6 p-4 bg-red-50 border border-red-200 rounded-lg text-red-700 flex justify-between items-center">
               <span>{error}</span>
-              <button onClick={() => setError(null)} className="text-red-500 hover:text-red-700">✕</button>
+              <button onClick={() => setError(null)} className="text-red-500 hover:text-red-700">
+                ✕
+              </button>
             </div>
           )}
 
@@ -193,10 +214,16 @@ function App() {
               />
             )}
 
-            <aside className={`lg:col-span-4 space-y-6 transition-transform duration-300 ease-in-out z-50 ${
-              sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
-            } fixed inset-y-0 left-0 w-96 lg:static lg:w-auto bg-white border-r lg:border-0 shadow-xl lg:shadow-none`}>
-              <PromptInput onSubmit={handlePromptSubmit} isLoading={isExtracting} currentModel={model} />
+            <aside
+              className={`lg:col-span-4 space-y-6 transition-transform duration-300 ease-in-out z-50 ${
+                sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
+              } fixed inset-y-0 left-0 w-96 lg:static lg:w-auto bg-white border-r lg:border-0 shadow-xl lg:shadow-none`}
+            >
+              <PromptInput
+                onSubmit={handlePromptSubmit}
+                isLoading={isExtracting}
+                currentModel={model}
+              />
               <ModelSummary model={model} />
               <SessionList
                 sessions={sessions}
@@ -225,7 +252,7 @@ function App() {
         </main>
       </div>
     </ErrorBoundary>
-  )
+  );
 }
 
-export default App
+export default App;

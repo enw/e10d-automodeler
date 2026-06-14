@@ -1,49 +1,52 @@
-'use client'
-import { useState, useEffect } from 'react'
-import { OptimizationModel, SliderState } from '@/types/model'
+'use client';
+import { useState, useEffect } from 'react';
+import { OptimizationModel, SliderState } from '@/types/model';
 
 interface SlidersPanelProps {
-  model: OptimizationModel | null
-  sliderState: SliderState
-  onChange: (state: SliderState) => void
-  isSolving: boolean
+  model: OptimizationModel | null;
+  sliderState: SliderState;
+  onChange: (state: SliderState) => void;
+  isSolving: boolean;
 }
 
-export default function SlidersPanel({ model, sliderState, onChange, isSolving }: SlidersPanelProps) {
-  if (!model) return null
-
-  const [localState, setLocalState] = useState<SliderState>(sliderState)
+export default function SlidersPanel({
+  model,
+  sliderState,
+  onChange,
+  isSolving,
+}: SlidersPanelProps) {
+  const [localState, setLocalState] = useState<SliderState>(sliderState);
 
   useEffect(() => {
-    setLocalState(sliderState)
-  }, [sliderState])
+    setLocalState(sliderState);
+  }, [sliderState]);
+
+  if (!model) return null;
 
   const handleWeightChange = (name: string, value: number) => {
-    const newWeights = { ...localState.objectiveWeights, [name]: value }
-    const sum = Object.values(newWeights).reduce((a, b) => a + b, 0)
-    let normalized: Record<string, number>
+    const newWeights = { ...localState.objectiveWeights, [name]: value };
+    const sum = Object.values(newWeights).reduce((a, b) => a + b, 0);
+    let normalized: Record<string, number>;
     if (sum === 0) {
       // Distribute evenly
-      const even = 1 / Object.keys(newWeights).length
-      normalized = Object.fromEntries(Object.keys(newWeights).map(k => [k, even]))
+      const even = 1 / Object.keys(newWeights).length;
+      normalized = Object.fromEntries(Object.keys(newWeights).map((k) => [k, even]));
     } else {
-      normalized = Object.fromEntries(
-        Object.entries(newWeights).map(([k, v]) => [k, v / sum])
-      )
+      normalized = Object.fromEntries(Object.entries(newWeights).map(([k, v]) => [k, v / sum]));
     }
-    const newState = { ...localState, objectiveWeights: normalized }
-    setLocalState(newState)
-    onChange(newState)
-  }
+    const newState = { ...localState, objectiveWeights: normalized };
+    setLocalState(newState);
+    onChange(newState);
+  };
 
   const handleThresholdChange = (name: string, value: number) => {
     const newState = {
       ...localState,
       constraintThresholds: { ...localState.constraintThresholds, [name]: value },
-    }
-    setLocalState(newState)
-    onChange(newState)
-  }
+    };
+    setLocalState(newState);
+    onChange(newState);
+  };
 
   return (
     <div className="relative bg-white border border-gray-200 rounded-lg p-4 space-y-6">
@@ -61,8 +64,8 @@ export default function SlidersPanel({ model, sliderState, onChange, isSolving }
       <section>
         <h4 className="text-sm font-medium text-gray-700 mb-3">Objective Weights</h4>
         <div className="space-y-4">
-          {model.objectives.map(obj => {
-            const weight = localState.objectiveWeights[obj.name] ?? obj.weight
+          {model.objectives.map((obj) => {
+            const weight = localState.objectiveWeights[obj.name] ?? obj.weight;
             return (
               <div key={obj.name}>
                 <div className="flex justify-between text-sm mb-1">
@@ -75,30 +78,31 @@ export default function SlidersPanel({ model, sliderState, onChange, isSolving }
                   max="100"
                   step="1"
                   value={weight * 100}
-                  onChange={e => handleWeightChange(obj.name, parseInt(e.target.value) / 100)}
+                  onChange={(e) => handleWeightChange(obj.name, parseInt(e.target.value) / 100)}
                   disabled={isSolving}
                   className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-blue-600 disabled:opacity-50"
                 />
               </div>
-            )
+            );
           })}
         </div>
       </section>
 
-      {model.constraints.filter(c => c.threshold !== undefined).length > 0 && (
+      {model.constraints.filter((c) => c.threshold !== undefined).length > 0 && (
         <section className="border-t pt-4">
           <h4 className="text-sm font-medium text-gray-700 mb-3">Constraint Thresholds</h4>
           <div className="space-y-4">
             {model.constraints
-              .filter(c => c.threshold !== undefined)
-              .map(constraint => {
-                const threshold = localState.constraintThresholds[constraint.name] ?? constraint.threshold!
+              .filter((c) => c.threshold !== undefined)
+              .map((constraint) => {
+                const threshold =
+                  localState.constraintThresholds[constraint.name] ?? constraint.threshold!;
                 // Handle threshold = 0 edge case
-                let min = constraint.type === 'leq' ? 0 : threshold * 0.5
-                let max = constraint.type === 'geq' ? threshold * 2 : threshold * 1.5
+                let min = constraint.type === 'leq' ? 0 : threshold * 0.5;
+                let max = constraint.type === 'geq' ? threshold * 2 : threshold * 1.5;
                 if (threshold === 0) {
-                  min = -100
-                  max = 100
+                  min = -100;
+                  max = 100;
                 }
                 return (
                   <div key={constraint.name}>
@@ -112,12 +116,14 @@ export default function SlidersPanel({ model, sliderState, onChange, isSolving }
                       max={max}
                       step={Math.max(1, Math.abs(threshold) * 0.01 || 1)}
                       value={threshold}
-                      onChange={e => handleThresholdChange(constraint.name, parseFloat(e.target.value))}
+                      onChange={(e) =>
+                        handleThresholdChange(constraint.name, parseFloat(e.target.value))
+                      }
                       disabled={isSolving}
                       className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-green-600 disabled:opacity-50"
                     />
                   </div>
-                )
+                );
               })}
           </div>
         </section>
@@ -131,5 +137,5 @@ export default function SlidersPanel({ model, sliderState, onChange, isSolving }
         {isSolving ? 'Re-solving...' : 'Apply & Re-solve'}
       </button>
     </div>
-  )
+  );
 }

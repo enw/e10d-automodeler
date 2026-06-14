@@ -1,13 +1,13 @@
-import { OptimizationModel } from '@/types/model'
-import { SYSTEM_PROMPT, buildUserPrompt } from './prompt-templates'
+import { OptimizationModel } from '@/types/model';
+import { SYSTEM_PROMPT, buildUserPrompt } from './prompt-templates';
 
-const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions'
-const DEFAULT_MODEL = 'anthropic/claude-3.5-sonnet'
+const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
+const DEFAULT_MODEL = 'openrouter/auto';
 
 export interface OpenRouterConfig {
-  apiKey: string
-  model?: string
-  temperature?: number
+  apiKey: string;
+  model?: string;
+  temperature?: number;
 }
 
 export async function extractModel(
@@ -18,7 +18,7 @@ export async function extractModel(
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      'Authorization': `Bearer ${config.apiKey}`,
+      Authorization: `Bearer ${config.apiKey}`,
       'HTTP-Referer': 'http://localhost:5173',
       'X-Title': 'e10d-automodeler',
     },
@@ -31,22 +31,22 @@ export async function extractModel(
       temperature: config.temperature ?? 0.1,
       response_format: { type: 'json_object' },
     }),
-  })
+  });
 
   if (!response.ok) {
-    const error = await response.text()
-    throw new Error(`OpenRouter API error: ${response.status} - ${error}`)
+    const error = await response.text();
+    throw new Error(`OpenRouter API error: ${response.status} - ${error}`);
   }
 
-  const data = await response.json()
-  const content = data.choices?.[0]?.message?.content
-  if (!content) throw new Error('Empty response from LLM')
+  const data = await response.json();
+  const content = data.choices?.[0]?.message?.content;
+  if (!content) throw new Error('Empty response from LLM');
 
-  let model: OptimizationModel
+  let model: OptimizationModel;
   try {
-    model = JSON.parse(content)
+    model = JSON.parse(content);
   } catch (e) {
-    throw new Error(`Failed to parse LLM JSON: ${e}`)
+    throw new Error(`Failed to parse LLM JSON: ${e}`);
   }
 
   // Validate and attach metadata
@@ -54,13 +54,15 @@ export async function extractModel(
     ...model.metadata,
     originalPrompt: prompt,
     createdAt: new Date().toISOString(),
-  }
+  };
 
   // Normalize objective weights
-  const totalWeight = model.objectives.reduce((sum, o) => sum + o.weight, 0)
+  const totalWeight = model.objectives.reduce((sum, o) => sum + o.weight, 0);
   if (totalWeight > 0) {
-    model.objectives.forEach(o => { o.weight = o.weight / totalWeight })
+    model.objectives.forEach((o) => {
+      o.weight = o.weight / totalWeight;
+    });
   }
 
-  return model
+  return model;
 }

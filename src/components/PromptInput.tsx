@@ -1,22 +1,22 @@
-'use client'
-import { useState, FormEvent } from 'react'
-import { OptimizationModel } from '@/types/model'
+'use client';
+import { useState, FormEvent } from 'react';
+import { OptimizationModel } from '@/types/model';
 
 interface PromptInputProps {
-  onSubmit: (prompt: string) => void
-  isLoading: boolean
-  currentModel?: OptimizationModel | null
+  onSubmit: (prompt: string) => void;
+  isLoading: boolean;
+  currentModel?: OptimizationModel | null;
 }
 
 export default function PromptInput({ onSubmit, isLoading, currentModel }: PromptInputProps) {
-  const [prompt, setPrompt] = useState('')
+  const [prompt, setPrompt] = useState('');
 
   const handleSubmit = (e: FormEvent) => {
-    e.preventDefault()
+    e.preventDefault();
     if (prompt.trim() && !isLoading) {
-      onSubmit(prompt.trim())
+      onSubmit(prompt.trim());
     }
-  }
+  };
 
   return (
     <div className="space-y-4">
@@ -26,7 +26,7 @@ export default function PromptInput({ onSubmit, isLoading, currentModel }: Promp
         </label>
         <textarea
           value={prompt}
-          onChange={e => setPrompt(e.target.value)}
+          onChange={(e) => setPrompt(e.target.value)}
           rows={4}
           className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
           placeholder="Example: Allocate $100k across 5 projects to maximize ROI while keeping each project ≥$10k and variance ≤20%"
@@ -55,11 +55,35 @@ export default function PromptInput({ onSubmit, isLoading, currentModel }: Promp
       <details className="text-sm text-gray-500">
         <summary className="cursor-pointer mb-2">Example problems</summary>
         <ul className="space-y-1 pl-4 list-disc">
-          <li onClick={() => setPrompt('Allocate $50k across 4 marketing channels to maximize conversions while keeping each channel ≥$5k')}>Marketing budget allocation</li>
-          <li onClick={() => setPrompt('Distribute 100 engineers across 6 projects to maximize feature velocity while keeping each project staffed 10-30 engineers')}>Engineering team allocation</li>
-          <li onClick={() => setPrompt('Split $1M investment across 8 assets to maximize Sharpe ratio with max 20% per asset and min 5% per asset')}>Portfolio optimization</li>
+          <li
+            onClick={() =>
+              setPrompt(
+                'Allocate $50k across 4 marketing channels to maximize conversions while keeping each channel ≥$5k'
+              )
+            }
+          >
+            Marketing budget allocation
+          </li>
+          <li
+            onClick={() =>
+              setPrompt(
+                'Distribute 100 engineers across 6 projects to maximize feature velocity while keeping each project staffed 10-30 engineers'
+              )
+            }
+          >
+            Engineering team allocation
+          </li>
+          <li
+            onClick={() =>
+              setPrompt(
+                'Split $1M investment across 8 assets to maximize Sharpe ratio with max 20% per asset and min 5% per asset'
+              )
+            }
+          >
+            Portfolio optimization
+          </li>
         </ul>
       </details>
     </div>
-  )
+  );
 }
