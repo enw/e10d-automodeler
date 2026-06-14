@@ -42,7 +42,7 @@ interface Constraint {
 
 Rules:
 1. Variables: One per entity receiving allocation. Names must be valid Python identifiers.
-2. Objectives: 2-3 max. Expressions must use only variable names and constants defined in metadata.
+2. Objectives: **Exactly 2-3** (minimum 2). Must include at least two conflicting objectives (e.g., maximize ROI AND minimize variance). Expressions must use only variable names and constants defined in metadata.
 3. Constraints: Include resource budget (sum <= amount), min/max per entity if mentioned, and any guardrails.
 4. Metadata: Extract entities list, resource name, and total amount from prompt.
 5. Weights: Assign reasonable default weights (e.g., 0.6 primary, 0.3 secondary, 0.1 tertiary).
