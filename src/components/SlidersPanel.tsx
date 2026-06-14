@@ -5,7 +5,8 @@ import { OptimizationModel, SliderState } from '@/types/model';
 interface SlidersPanelProps {
   model: OptimizationModel | null;
   sliderState: SliderState;
-  onChange: (state: SliderState) => void;
+  onChange: (state: SliderState) => void; // called on "Apply & Re-solve"
+  onLiveChange: (state: SliderState) => void; // called on every drag for live display
   isSolving: boolean;
 }
 
@@ -13,6 +14,7 @@ export default function SlidersPanel({
   model,
   sliderState,
   onChange,
+  onLiveChange,
   isSolving,
 }: SlidersPanelProps) {
   const [localState, setLocalState] = useState<SliderState>(sliderState);
@@ -35,7 +37,7 @@ export default function SlidersPanel({
     }
     const newState = { ...localState, objectiveWeights: normalized };
     setLocalState(newState);
-    // onChange called only on "Apply & Re-solve" click
+    onLiveChange(newState); // live update for display
   };
 
   const handleThresholdChange = (name: string, value: number) => {
@@ -44,7 +46,7 @@ export default function SlidersPanel({
       constraintThresholds: { ...localState.constraintThresholds, [name]: value },
     };
     setLocalState(newState);
-    // onChange called only on "Apply & Re-solve" click
+    onLiveChange(newState); // live update for display
   };
 
   return (

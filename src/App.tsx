@@ -224,7 +224,7 @@ function App() {
                 isLoading={isExtracting}
                 currentModel={model}
               />
-              <ModelSummary model={model} />
+              <ModelSummary model={model} sliderState={sliderState} />
               <SessionList
                 sessions={sessions}
                 activeId={activeSessionId}
@@ -238,6 +238,7 @@ function App() {
                 model={model}
                 sliderState={sliderState}
                 onChange={handleSliderChange}
+                onLiveChange={setSliderState}
                 isSolving={isSolving}
               />
               <ParetoPlot
