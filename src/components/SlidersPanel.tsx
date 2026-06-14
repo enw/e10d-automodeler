@@ -96,15 +96,17 @@ export default function SlidersPanel({
             {model.constraints
               .filter((c) => c.threshold !== undefined)
               .map((constraint) => {
+                const originalThreshold = constraint.threshold!;
                 const threshold =
-                  localState.constraintThresholds[constraint.name] ?? constraint.threshold!;
-                // Handle threshold = 0 edge case
-                let min = constraint.type === 'leq' ? 0 : threshold * 0.5;
-                let max = constraint.type === 'geq' ? threshold * 2 : threshold * 1.5;
-                if (threshold === 0) {
+                  localState.constraintThresholds[constraint.name] ?? originalThreshold;
+                // Fixed bounds based on ORIGINAL threshold (stable during drag)
+                let min = constraint.type === 'leq' ? 0 : originalThreshold * 0.5;
+                let max = constraint.type === 'geq' ? originalThreshold * 2 : originalThreshold * 1.5;
+                if (originalThreshold === 0) {
                   min = -100;
                   max = 100;
                 }
+                const step = Math.max(1, Math.abs(originalThreshold) * 0.01 || 1);
                 return (
                   <div key={constraint.name}>
                     <div className="flex justify-between text-sm mb-1">
@@ -115,7 +117,7 @@ export default function SlidersPanel({
                       type="range"
                       min={min}
                       max={max}
-                      step={Math.max(1, Math.abs(threshold) * 0.01 || 1)}
+                      step={step}
                       value={threshold}
                       onChange={(e) =>
                         handleThresholdChange(constraint.name, parseFloat(e.target.value))
