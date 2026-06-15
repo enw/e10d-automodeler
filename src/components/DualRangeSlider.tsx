@@ -62,12 +62,18 @@ export default function DualRangeSlider({
 
   // Handle pointer down on a thumb
   const handlePointerDown = useCallback(
-    (thumb: 'lower' | 'upper', e: React.PointerEvent | React.TouchEvent | React.MouseEvent) => {
+    (thumb: 'lower' | 'upper', e: React.PointerEvent) => {
       if (disabled) return;
       e.preventDefault();
-      setActiveThumb(thumb);
+      // Capture the initial rect and pointer ID
       const rect = getContainerRect();
       if (!rect) return;
+
+      const pointerId = e.pointerId;
+      setActiveThumb(thumb);
+
+      // Set pointer capture to ensure we get all events even if pointer leaves element
+      (e.currentTarget as HTMLElement).setPointerCapture?.(pointerId);
 
       const handleMove = (moveX: number) => {
         const percent = ((moveX - rect.left) / rect.width) * 100;
@@ -83,23 +89,26 @@ export default function DualRangeSlider({
         }
       };
 
-      const handleMoveEvent = (e: MouseEvent | TouchEvent) => {
-        const clientX = 'touches' in e ? e.touches[0].clientX : e.clientX;
-        handleMove(clientX);
+      const handlePointerMove = (moveEvent: PointerEvent) => {
+        if (moveEvent.pointerId !== pointerId) return;
+        handleMove(moveEvent.clientX);
       };
 
-      const handleUp = () => {
+      const handlePointerUp = (upEvent: PointerEvent) => {
+        if (upEvent.pointerId !== pointerId) return;
+        const target = upEvent.currentTarget as HTMLElement;
+        target.releasePointerCapture?.(pointerId);
+        target.removeEventListener('pointermove', handlePointerMove);
+        target.removeEventListener('pointerup', handlePointerUp);
+        target.removeEventListener('pointercancel', handlePointerUp);
         setActiveThumb(null);
-        window.removeEventListener('mousemove', handleMoveEvent as any);
-        window.removeEventListener('touchmove', handleMoveEvent as any);
-        window.removeEventListener('mouseup', handleUp);
-        window.removeEventListener('touchend', handleUp);
       };
 
-      window.addEventListener('mousemove', handleMoveEvent as any);
-      window.addEventListener('touchmove', handleMoveEvent as any, { passive: false });
-      window.addEventListener('mouseup', handleUp);
-      window.addEventListener('touchend', handleUp);
+      // Attach to the target element (the button) for pointer capture
+      const target = e.currentTarget as HTMLElement;
+      target.addEventListener('pointermove', handlePointerMove);
+      target.addEventListener('pointerup', handlePointerUp);
+      target.addEventListener('pointercancel', handlePointerUp);
     },
     [disabled, getContainerRect, lower, upper, min, max, step, onLowerChange, onUpperChange, percentToValue]
   );
@@ -203,7 +212,7 @@ export default function DualRangeSlider({
           type="button"
           role="slider"
           aria-label={`${label} minimum`}
- aria-valuemin={min}
+          aria-valuemin={min}
           aria-valuemax={upper - step}
           aria-valuenow={lower}
           aria-orientation="horizontal"
