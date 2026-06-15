@@ -111,7 +111,13 @@ export default function SlidersPanel({
                   <div key={constraint.name}>
                     <div className="flex justify-between text-sm mb-1">
                       <span className="font-medium">{constraint.name}</span>
-                      <span className="text-gray-500">{threshold.toLocaleString()}</span>
+                      <span className="text-gray-500">
+                        {constraint.type === 'leq'
+                          ? `≤ ${threshold.toLocaleString()}`
+                          : constraint.type === 'geq'
+                          ? `≥ ${threshold.toLocaleString()}`
+                          : `= ${threshold.toLocaleString()}`}
+                      </span>
                     </div>
                     <input
                       type="range"

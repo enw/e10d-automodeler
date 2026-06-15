@@ -67,13 +67,22 @@ export default function ModelSummary({ model, sliderState }: ModelSummaryProps) 
       <details className="border-t pt-3">
         <summary className="cursor-pointer text-sm font-medium text-gray-700">Constraints</summary>
         <ul className="mt-2 space-y-1 text-sm text-gray-600">
-          {displayConstraints.map((c) => (
-            <li key={c.name}>
-              <code>{c.name}</code>: {c.type}{' '}
-              {c.threshold !== undefined ? `threshold=${c.threshold}` : ''}{' '}
-              {c.isHard ? '(hard)' : '(soft)'}
-            </li>
-          ))}
+          {displayConstraints.map((c) => {
+            let rangeStr: string;
+            if (c.type === 'leq') {
+              rangeStr = `≤ ${c.threshold}`;
+            } else if (c.type === 'geq') {
+              rangeStr = `≥ ${c.threshold}`;
+            } else {
+              rangeStr = `= ${c.threshold}`;
+            }
+            return (
+              <li key={c.name}>
+                <code>{c.name}</code>: {rangeStr}{' '}
+                {c.isHard ? '(hard)' : '(soft)'}
+              </li>
+            );
+          })}
         </ul>
       </details>
     </div>
