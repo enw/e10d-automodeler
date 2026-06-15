@@ -1,5 +1,5 @@
 'use client';
-import { useState, useRef, useCallback } from 'react';
+import { useState, useRef, useCallback, useEffect } from 'react';
 
 interface DualRangeSliderProps {
   /** Minimum possible value */
@@ -38,8 +38,8 @@ export default function DualRangeSlider({
 }: DualRangeSliderProps) {
   const [activeThumb, setActiveThumb] = useState<'lower' | 'upper' | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
-  const lowerThumbRef = useRef<HTMLButtonElement>(null);
-  const upperThumbRef = useRef<HTMLButtonElement>(null);
+  const capturedPointerIdRef = useRef<number | null>(null);
+  const initialRectRef = useRef<DOMRect | null>(null);
 
   // Convert value to percentage (0-100)
   const valueToPercent = useCallback((value: number) => {
@@ -55,62 +55,81 @@ export default function DualRangeSlider({
   const lowerPercent = valueToPercent(lower);
   const upperPercent = valueToPercent(upper);
 
-  // Get container dimensions for mouse/touch
+  // Get container rect on demand
   const getContainerRect = useCallback(() => {
-    return containerRef.current?.getBoundingClientRect();
+    return containerRef.current?.getBoundingClientRect() ?? null;
   }, []);
+
+  // Document pointer move handler
+  const handleDocumentPointerMove = useCallback(
+    (e: PointerEvent) => {
+      if (capturedPointerIdRef.current === null || e.pointerId !== capturedPointerIdRef.current) {
+        return;
+      }
+      if (!initialRectRef.current) return;
+
+      const rect = initialRectRef.current;
+      const percent = ((e.clientX - rect.left) / rect.width) * 100;
+      const clampedPercent = Math.max(0, Math.min(100, percent));
+      const value = percentToValue(clampedPercent);
+
+      if (activeThumb === 'lower') {
+        const newLower = Math.min(value, upper - step);
+        onLowerChange(Math.max(min, newLower));
+      } else if (activeThumb === 'upper') {
+        const newUpper = Math.max(value, lower + step);
+        onUpperChange(Math.min(max, newUpper));
+      }
+    },
+    [activeThumb, lower, upper, min, max, step, onLowerChange, onUpperChange, percentToValue]
+  );
+
+  // Document pointer up handler
+  const handleDocumentPointerUp = useCallback(
+    (e: PointerEvent) => {
+      if (capturedPointerIdRef.current === null || e.pointerId !== capturedPointerIdRef.current) {
+        return;
+      }
+      const target = e.currentTarget as HTMLElement;
+      target.releasePointerCapture?.(e.pointerId);
+      capturedPointerIdRef.current = null;
+      initialRectRef.current = null;
+      setActiveThumb(null);
+    },
+    []
+  );
+
+  // Attach/remove document listeners when activeThumb changes
+  useEffect(() => {
+    if (activeThumb !== null) {
+      document.addEventListener('pointermove', handleDocumentPointerMove);
+      document.addEventListener('pointerup', handleDocumentPointerUp);
+      document.addEventListener('pointercancel', handleDocumentPointerUp);
+    }
+    return () => {
+      document.removeEventListener('pointermove', handleDocumentPointerMove);
+      document.removeEventListener('pointerup', handleDocumentPointerUp);
+      document.removeEventListener('pointercancel', handleDocumentPointerUp);
+    };
+  }, [activeThumb, handleDocumentPointerMove, handleDocumentPointerUp]);
 
   // Handle pointer down on a thumb
   const handlePointerDown = useCallback(
     (thumb: 'lower' | 'upper', e: React.PointerEvent) => {
       if (disabled) return;
       e.preventDefault();
-      // Capture the initial rect and pointer ID
+
       const rect = getContainerRect();
       if (!rect) return;
 
-      const pointerId = e.pointerId;
-      setActiveThumb(thumb);
-
-      // Set pointer capture to ensure we get all events even if pointer leaves element
-      (e.currentTarget as HTMLElement).setPointerCapture?.(pointerId);
-
-      const handleMove = (moveX: number) => {
-        const percent = ((moveX - rect.left) / rect.width) * 100;
-        const clampedPercent = Math.max(0, Math.min(100, percent));
-        const value = percentToValue(clampedPercent);
-
-        if (thumb === 'lower') {
-          const newLower = Math.min(value, upper - step);
-          onLowerChange(Math.max(min, newLower));
-        } else {
-          const newUpper = Math.max(value, lower + step);
-          onUpperChange(Math.min(max, newUpper));
-        }
-      };
-
-      const handlePointerMove = (moveEvent: PointerEvent) => {
-        if (moveEvent.pointerId !== pointerId) return;
-        handleMove(moveEvent.clientX);
-      };
-
-      const handlePointerUp = (upEvent: PointerEvent) => {
-        if (upEvent.pointerId !== pointerId) return;
-        const target = upEvent.currentTarget as HTMLElement;
-        target.releasePointerCapture?.(pointerId);
-        target.removeEventListener('pointermove', handlePointerMove);
-        target.removeEventListener('pointerup', handlePointerUp);
-        target.removeEventListener('pointercancel', handlePointerUp);
-        setActiveThumb(null);
-      };
-
-      // Attach to the target element (the button) for pointer capture
+      // Capture pointer on the button element
       const target = e.currentTarget as HTMLElement;
-      target.addEventListener('pointermove', handlePointerMove);
-      target.addEventListener('pointerup', handlePointerUp);
-      target.addEventListener('pointercancel', handlePointerUp);
+      target.setPointerCapture?.(e.pointerId);
+      capturedPointerIdRef.current = e.pointerId;
+      initialRectRef.current = rect;
+      setActiveThumb(thumb);
     },
-    [disabled, getContainerRect, lower, upper, min, max, step, onLowerChange, onUpperChange, percentToValue]
+    [disabled, getContainerRect]
   );
 
   // Keyboard handling
@@ -208,7 +227,6 @@ export default function DualRangeSlider({
 
         {/* Lower thumb */}
         <button
-          ref={lowerThumbRef}
           type="button"
           role="slider"
           aria-label={`${label} minimum`}
@@ -231,7 +249,6 @@ export default function DualRangeSlider({
 
         {/* Upper thumb */}
         <button
-          ref={upperThumbRef}
           type="button"
           role="slider"
           aria-label={`${label} maximum`}
