@@ -11,20 +11,24 @@ interface SessionListProps {
 export default function SessionList({ sessions, activeId, onSelect, onDelete }: SessionListProps) {
   if (sessions.length === 0) return null;
 
+  const handleKeyDown = (e: React.KeyboardEvent, id: string) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      onSelect(id);
+    }
+  };
+
   return (
     <div className="bg-white border border-gray-200 rounded-lg overflow-hidden">
       <div className="px-4 py-3 border-b bg-gray-50 font-medium text-gray-900">Recent Sessions</div>
       <ul className="divide-y divide-gray-100 max-h-64 overflow-y-auto">
         {sessions.map((session) => (
-          <button
+          <li
             key={session.id}
+            role="button"
+            tabIndex={0}
             onClick={() => onSelect(session.id)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                onSelect(session.id);
-              }
-            }}
+            onKeyDown={(e) => handleKeyDown(e, session.id)}
             className={`w-full text-left p-3 transition-colors ${
               activeId === session.id ? 'bg-blue-50 border-l-4 border-blue-500' : 'hover:bg-gray-50'
             }`}
@@ -51,7 +55,7 @@ export default function SessionList({ sessions, activeId, onSelect, onDelete }: 
                 ✕
               </button>
             </div>
-          </button>
+          </li>
         ))}
       </ul>
     </div>
