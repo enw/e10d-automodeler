@@ -29,7 +29,7 @@ export default function PromptInput({ onSubmit, isLoading, currentModel }: Promp
           onChange={(e) => setPrompt(e.target.value)}
           rows={4}
           className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
-          placeholder="Example: Allocate $100k across 5 projects to maximize ROI while keeping each project ≥$10k and variance ≤20%"
+          placeholder="Example: Allocate $100k across 5 projects. Each project: min $10k, max $30k. Maximize ROI, minimize variance."
           disabled={isLoading}
         />
         <div className="flex gap-2">
@@ -58,7 +58,7 @@ export default function PromptInput({ onSubmit, isLoading, currentModel }: Promp
           <li
             onClick={() =>
               setPrompt(
-                'Allocate $50k across 4 marketing channels to maximize conversions while keeping each channel ≥$5k'
+                'Allocate $50k across 4 marketing channels (social, search, email, display) to maximize conversions. Each channel: min $5k, max $20k. Minimize spend variance.'
               )
             }
           >
@@ -67,7 +67,7 @@ export default function PromptInput({ onSubmit, isLoading, currentModel }: Promp
           <li
             onClick={() =>
               setPrompt(
-                'Distribute 100 engineers across 6 projects to maximize feature velocity while keeping each project staffed 10-30 engineers'
+                'Distribute 100 engineers across 6 projects to maximize feature velocity. Each project: min 10, max 30 engineers. Minimize team size variance.'
               )
             }
           >
@@ -76,7 +76,7 @@ export default function PromptInput({ onSubmit, isLoading, currentModel }: Promp
           <li
             onClick={() =>
               setPrompt(
-                'Split $1M investment across 8 assets to maximize Sharpe ratio with max 20% per asset and min 5% per asset'
+                'Split $1M investment across 8 assets to maximize Sharpe ratio. Each asset: min 3%, max 25% allocation. Minimize portfolio variance.'
               )
             }
           >
